@@ -1,0 +1,28 @@
+# Praxis Labs Commit Message Template
+#
+# Format:
+# <type>(<project>/<feature>): <subject> [<status>]
+#
+# Copypaste (replace with actual values):
+# type(project/feature): subject [status]
+#
+# ---
+# Types:
+#   initial | feat | fix | perf | refactor | chore | docs | style | test | ci | revert
+#
+# Projects (labs → global):
+#   sketch | praxis-labs | neekode | praxisbreathing | dexchase | labs-tokens | labs-library | labs-config | labs-infra
+#
+# Features:
+#   feature description (e.g., composer, auth, billing, ds-button)
+#
+# Status (optional, in brackets):
+#   start | progress | refine | finalize | hotfix
+#
+# ---
+# Examples:
+# feat(praxisbreathing/composer): scaffold composer page [start]
+# fix(labs-library/button): correct ghost disabled state contrast [hotfix]
+# refactor(labs-tokens/spacing): migrate to 4/8 scale [progress]
+# docs(labs-library/button): add usage + a11y notes [refine]
+# chore(labs-infra/vercel): add monorepo project for praxis-site [finalize]
