@@ -15,6 +15,13 @@ export default [
     "next/core-web-vitals"
   ),
   {
+    settings: {
+      "import/resolver": {
+        typescript: {
+          project: "./tsconfig.json"
+        }
+      }
+    },
     ignores: [
       "node_modules/**",
       ".next/**",

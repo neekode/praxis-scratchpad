@@ -1,12 +1,115 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
+// Prisma generates a type-safe TS client from this schema.
+// You import it as:  import { PrismaClient } from "@prisma/client"
 generator client {
   provider = "prisma-client-js"
-  output   = "../src/generated/prisma"
 }
 
+// In dev we use SQLite (file on disk). In prod we’ll swap provider+url to Postgres.
+// .env holds DATABASE_URL (e.g., file:./dev.db or postgres://...).
 datasource db {
-  provider = "sqlite"
+  provider = "sqlite" // dev → switch to "postgresql" later
   url      = env("DATABASE_URL")
+}
+
+/**
+ * ────────────────────────────────────────────────────────────────────────────
+ * APP MODELS
+ * - `User` is our primary identity record used by the app (not the OAuth account).
+ * - We add a `role` to support gating pages (ADMIN / CANDIDATE / GUEST).
+ * - Relations:
+ * User 1—* Account   (multiple provider accounts per user)
+ * User 1—* Session   (multiple active sessions / devices)
+ * Notes on Prisma syntax:
+ * - `?` means optional (nullable).
+ * - Arrays (e.g., `Account[]`) represent one-to-many relations.
+ * - `@default(now())`, `@updatedAt` are DB-level default behaviors.
+ * - Enums become union types in TS.
+ * - `@relation` wires foreign keys; `onDelete: Cascade` cleans children.
+ * - `@@unique([...])` creates a **composite unique index**.
+ * - `@@index([...])` creates a non-unique index (useful for queries).
+ * - Migrations: `prisma migrate dev` turns this into SQL + updates the DB.
+ * ───────────────────────────────────────────────────────────────────────────
+ */
+
+// these are the ones we care about.
+model User {
+  id            String    @id @default(cuid()) // cuid() gives URL-safe unique IDs.
+  name          String?
+  email         String?   @unique // unique email if present; can be null.
+  emailVerified DateTime?
+  image         String?
+
+  role Role @default(GUEST) // app-level authorization gate. shaped by callbacks inside auth.ts.
+
+  // Relations (inverse sides):
+  accounts Account[]
+  sessions Session[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Simple enum for role-based access control (RBAC).
+enum Role {
+  ADMIN
+  CANDIDATE
+  GUEST
+}
+
+/**
+ * ────────────────────────────────────────────────────────────────────────────
+ * AUTH.JS (NEXTAUTH) MODELS
+ * - These names/fields are expected by the Auth.js Prisma adapter.
+ * - Do not rename unless you also customize the adapter.
+ * - `Account` represents an OAuth account per provider (GitHub, Google, Email).
+ * - `scope` (in Account) is the OAuth scopes the provider granted, e.g. "read:user".
+ * ───────────────────────────────────────────────────────────────────────────
+ * no touchy.
+ */
+
+model Account {
+  id                String @id @default(cuid())
+  userId            String
+  type              String // oauth, oidc, email, credentials
+  provider          String // e.g. "github"
+  providerAccountId String // provider user id
+
+  // Tokens from the provider. Use String? in SQLite; can switch to @db.Text in Postgres if desired.
+  refresh_token String?
+  access_token  String?
+  id_token      String?
+
+  expires_at    Int? // epoch seconds
+  token_type    String?
+  scope         String? // OAuth scopes (space-delimited string)
+  session_state String?
+
+  // Relation to the owning user + FK
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Example of a helpful read index (optional):
+  // @@index([userId])
+
+  // No two rows can share the same provider + providerAccountId
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique // random token for the session cookie
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // @@index([userId]) // optional performance index
+}
+
+model VerificationToken {
+  identifier String // e.g. email
+  token      String   @unique // unique verification token
+  expires    DateTime
+
+  // Composite unique: identifier + token together must be unique
+  @@unique([identifier, token])
 }
