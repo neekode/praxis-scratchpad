@@ -1,4 +1,4 @@
-# praxis-sketchpad
+# praxis-sketchpad-neeks
 
 The purpose of this repo is to experiment with the stack and design system foundations that will power projects inside *
 *Praxis Laboratories**.  
